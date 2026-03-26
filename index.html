@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 北海道雪祭滑雪之旅</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* ... (保持原本的 CSS 樣式) ... */
+        :root { --primary: #5D9CEC; --secondary: #4A89DC; --accent: #FFCE54; --danger: #ED5565; --laundry: #967ADC; --text: #434A54; --bg-gradient: linear-gradient(180deg, #E6F3FF 0%, #FFFFFF 100%); --card-bg: rgba(255, 255, 255, 0.95); --shadow: 0 8px 32px rgba(31, 38, 135, 0.15); }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif; color: var(--text); background: var(--bg-gradient); overflow-x: hidden; min-height: 100vh; padding-bottom: 50px; }
+        #snowCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+        header { text-align: center; padding: 40px 0; margin-bottom: 20px; animation: fadeInDown 1s ease-out; }
+        h1 { font-size: 2.2rem; color: #3BAFDA; margin-bottom: 10px; text-shadow: 2px 2px 0px #fff; font-weight: 700; }
+        .subtitle { font-size: 1.1rem; color: #656D78; background: rgba(255,255,255,0.8); display: inline-block; padding: 8px 20px; border-radius: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .timeline-wrapper { position: relative; margin-bottom: 30px; }
+        .timeline-nav { display: flex; overflow-x: auto; gap: 12px; padding: 10px 5px; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth; }
+        .timeline-nav::-webkit-scrollbar { display: none; }
+        .day-btn { flex: 0 0 auto; background: rgba(255,255,255,0.8); border: 2px solid transparent; border-radius: 16px; padding: 12px 18px; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; min-width: 90px; user-select: none; }
+        .day-btn:hover { transform: translateY(-2px); background: #fff; }
+        .day-btn.active { border-color: var(--primary); background: #F0F8FF; transform: translateY(-4px); box-shadow: 0 8px 15px rgba(93, 156, 236, 0.25); }
+        .day-btn .date { font-weight: bold; font-size: 1.1rem; color: var(--primary); margin-bottom: 4px; }
+        .day-btn .loc { font-size: 0.85rem; color: #888; }
+        .main-card { background: var(--card-bg); backdrop-filter: blur(10px); border-radius: 24px; padding: 30px; box-shadow: var(--shadow); margin-bottom: 40px; min-height: 500px; transition: opacity 0.3s ease; position: relative; overflow: hidden; }
+        .content-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px dashed #E6E9ED; padding-bottom: 15px; }
+        .day-title { font-size: 1.8rem; color: var(--secondary); font-weight: 700; }
+        .weather-badge { font-size: 1.5rem; background: #E6F3FF; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .route-container { background: #fff; border-radius: 20px; padding: 15px; margin-bottom: 30px; box-shadow: inset 0 0 10px rgba(0,0,0,0.03); border: 1px solid #E6E9ED; }
+        .route-header { font-size: 0.9rem; color: #AAB2BD; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; }
+        .route-canvas-wrapper { width: 100%; height: 180px; position: relative; overflow: hidden; }
+        canvas#routeCanvas { width: 100%; height: 100%; }
+        .itinerary-list { list-style: none; }
+        .itinerary-item { display: flex; margin-bottom: 20px; position: relative; padding-left: 20px; }
+        .itinerary-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: -20px; width: 2px; background: #E6E9ED; z-index: 0; }
+        .itinerary-item:last-child::before { display: none; }
+        .time-bubble { background: var(--primary); color: white; font-size: 0.85rem; font-weight: bold; padding: 5px 10px; border-radius: 12px; margin-right: 15px; min-width: 70px; text-align: center; height: fit-content; position: relative; z-index: 1; box-shadow: 0 3px 6px rgba(93, 156, 236, 0.3); }
+        .itinerary-item.backup .time-bubble { background: var(--danger); animation: pulse 2s infinite; }
+        .itinerary-item.backup .item-content { border: 2px solid var(--danger); background: #FFF5F5; }
+        .itinerary-item.backup .item-desc { color: #D63031; font-weight: bold; }
+        .itinerary-item.laundry .time-bubble { background: var(--laundry); }
+        .itinerary-item.laundry .item-content { border: 2px solid var(--laundry); background: #F8F5FF; }
+        .itinerary-item.laundry .item-desc { color: #674ea7; font-weight: bold; }
+        .item-content { flex: 1; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); border: 1px solid #f0f0f0; transition: transform 0.2s; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .item-content:hover { transform: translateX(5px); border-color: var(--primary); }
+        .item-desc { color: #434A54; line-height: 1.5; flex: 1; }
+        .map-btn { display: inline-flex; align-items: center; gap: 5px; background-color: #E6F3FF; color: var(--secondary); border: 1px solid var(--secondary); padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; text-decoration: none; transition: all 0.2s; white-space: nowrap; }
+        .map-btn:hover { background-color: var(--secondary); color: white; box-shadow: 0 2px 5px rgba(74, 137, 220, 0.3); }
+        .map-btn.alert { background-color: #FFF5F5; color: var(--danger); border-color: var(--danger); }
+        .map-btn.alert:hover { background-color: var(--danger); color: white; }
+        .map-btn.laundry { background-color: #F8F5FF; color: var(--laundry); border-color: var(--laundry); }
+        .map-btn.laundry:hover { background-color: var(--laundry); color: white; }
+        .map-btn svg { width: 14px; height: 14px; fill: currentColor; }
+        .info-section { background: #fff; border-radius: 20px; padding: 30px; margin-bottom: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .section-title { font-size: 1.4rem; color: var(--text); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid #F5F7FA; }
+        .section-title span { background: var(--accent); width: 8px; height: 30px; border-radius: 4px; display: block; }
+        .veg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
+        .veg-card { background: #FAFAFA; padding: 15px; border-radius: 12px; border: 1px solid #eee; transition: all 0.2s; display: flex; flex-direction: column; justify-content: space-between; }
+        .veg-card:hover { border-color: #8CC152; background: #F4F9F0; transform: translateY(-2px); }
+        .veg-card h4 { color: var(--primary); margin-bottom: 5px; font-size: 1.1rem; }
+        .veg-card p { font-size: 0.9rem; color: #666; flex: 1; }
+        .tag { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; margin-left: 8px; vertical-align: middle; font-weight: normal; }
+        .tag.vegan { background: #8CC152; color: white; }
+        .tag.veg-friendly { background: #FFCE54; color: #8a6d3b; }
+        .tag.custom { background: #A0D468; color: white; }
+        .veg-map-btn { display: block; margin-top: 10px; text-align: center; background: #f0f0f0; color: #666; padding: 8px; border-radius: 8px; font-size: 0.85rem; text-decoration: none; transition: all 0.2s; }
+        .veg-map-btn:hover { background: #e0e0e0; color: #333; }
+        .note-list { display: flex; flex-direction: column; gap: 10px; }
+        .note-item { padding-left: 25px; position: relative; line-height: 1.6; }
+        .note-item::before { content: '⚠️'; position: absolute; left: 0; top: 0; font-size: 1.1rem; }
+        .card-trigger { background: var(--secondary); color: white; padding: 15px; border-radius: 15px; text-align: center; cursor: pointer; font-weight: bold; box-shadow: 0 4px 10px rgba(74, 137, 220, 0.4); transition: transform 0.2s; margin-top: 20px; }
+        .card-trigger:active { transform: scale(0.98); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 1000; justify-content: center; align-items: center; padding: 20px; animation: fadeIn 0.3s; }
+        .modal-content { background: white; padding: 30px; border-radius: 20px; max-width: 400px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.2); position: relative; transform: translateY(20px); animation: slideUp 0.3s forwards; }
+        .jp-text { font-size: 1.3rem; line-height: 1.8; margin: 20px 0; font-family: serif; font-weight: bold; color: #333; }
+        .close-btn { background: #E6E9ED; color: #656D78; border: none; padding: 10px 20px; border-radius: 10px; font-size: 1rem; cursor: pointer; width: 100%; margin-top: 15px; }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { to { transform: translateY(0); } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        @media (max-width: 768px) { h1 { font-size: 1.8rem; } .timeline-nav { gap: 10px; } .day-btn { min-width: 80px; padding: 10px; } .content-header { flex-direction: column; align-items: flex-start; gap: 10px; } .weather-badge { position: absolute; right: 0; top: 0; } }
+    </style>
+</head>
+<body>
+
+    <canvas id="snowCanvas"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>2026 北海道雪祭之旅</h1>
+            <div class="subtitle">2/5 (四) - 2/13 (五) • 9 Days</div>
+        </header>
+
+        <div class="timeline-wrapper">
+            <div class="timeline-nav" id="timelineNav"></div>
+        </div>
+
+        <div class="main-card">
+            <div class="content-header">
+                <div id="dayTitleContainer">
+                    <h2 class="day-title" id="dayTitle">Day 1</h2>
+                    <div style="font-size: 0.9rem; color: #888; margin-top: 5px;" id="daySubTitle">Title</div>
+                </div>
+                <div class="weather-badge" id="weatherIcon">❄️</div>
+            </div>
+            
+            <div class="route-container">
+                <div class="route-header">TODAY'S ROUTE MAP</div>
+                <div class="route-canvas-wrapper">
+                    <canvas id="routeCanvas"></canvas>
+                </div>
+            </div>
+
+            <ul class="itinerary-list" id="itineraryDetails"></ul>
+        </div>
+
+        <div class="info-section">
+            <h3 class="section-title"><span></span>🥗 素食美食指南 (Vegetarian)</h3>
+            <div class="veg-grid">
+                <div class="veg-card"><div><h4>Veggy Way <span class="tag vegan">全素</span></h4><p>札幌圓山 | 漢堡、拉麵 | 晚餐只到18:00</p></div><a href="https://www.google.com/maps/search/?api=1&query=Holistic+Bio+Cafe+Veggy+Way+札幌" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+                <div class="veg-card"><div><h4>一粒庵 Ichiryu <span class="tag vegan">Vegan</span></h4><p>札幌車站 | 綠色麵條、濃郁味噌拉麵</p></div><a href="https://www.google.com/maps/search/?api=1&query=Ramen+Sapporo+Ichiryu+札幌" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+                <div class="veg-card"><div><h4>Ramen Arata <span class="tag vegan">Vegan</span></h4><p>狸小路 | 醬油/味噌/鹽味全素拉麵</p></div><a href="https://www.google.com/maps/search/?api=1&query=Ramen+Arata+札幌" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+                <div class="veg-card"><div><h4>Meer Lounge <span class="tag veg-friendly">方便素</span></h4><p>狸小路/機場 | 素食Pizza、義大利麵</p></div><a href="https://www.google.com/maps/search/?api=1&query=Meer+Lounge+Tanukikoji" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+                <div class="veg-card"><div><h4>Picante <span class="tag veg-friendly">湯咖哩</span></h4><p>北大/札幌站 | 人氣湯咖哩，有野菜選項</p></div><a href="https://www.google.com/maps/search/?api=1&query=Picante+Soup+Curry+Sapporo" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+                <div class="veg-card"><div><h4>拉麵一藏 <span class="tag veg-friendly">無五辛</span></h4><p>旭川 | 蔬菜拉麵、素食煎餃</p></div><a href="https://www.google.com/maps/search/?api=1&query=Asahikawa+Ramen+Ichikura" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+                <div class="veg-card"><div><h4>小樽 Hao 好 <span class="tag custom">客製</span></h4><p>小樽運河 | 蛋炒飯 (出示卡片去蔥蝦)</p></div><a href="https://www.google.com/maps/search/?api=1&query=Otaru+Chinese+Restaurant+Hao" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+                <div class="veg-card"><div><h4>MOS Burger <span class="tag vegan">全素</span></h4><p>機場國內線2F | Green Burger (綠漢堡) 100%植物性</p></div><a href="https://www.google.com/maps/search/?api=1&query=Mos+Burger+New+Chitose+Airport" target="_blank" class="veg-map-btn">🗺️ Google Map 導航</a></div>
+            </div>
+            <div class="card-trigger" onclick="openModal()">Show Japanese Vegetarian Card (點擊顯示日文卡)</div>
+        </div>
+
+        <div class="info-section">
+            <h3 class="section-title"><span></span>⚠️ 重要筆記 & 交通對策</h3>
+            <div class="note-list">
+                <div class="note-item"><strong>GU 購物攻略 (2/12)：</strong> 札幌東急百貨 7F，早上 10:00 開門。從 Cross Hotel 走路 2 分鐘即達，買完剛好去車站搭車。</div>
+                <div class="note-item"><strong>早餐推薦 (2/12)：</strong> 去東急前，可先去地下街的「Cafe Yoshimi」(赤瑞座露臺B1) 或「Ishiya Cafe」吃早餐。</div>
+                <div class="note-item"><strong>洗衣攻略 (2/11)：</strong> 早上在北海道大學附近找自助洗衣店，利用洗衣時間逛校園。</div>
+                <div class="note-item"><strong>地鐵票券：</strong> 2/11 是日本國定假日，請購買「Donichika Ticket」只要 ¥520 日圓。</div>
+                <div class="note-item"><strong>JR 停駛備案 (2/13)：</strong> 若 JR 停駛，改搭機場巴士。乘車處：札幌站前(東急百貨店南側)。預留90分鐘。</div>
+                <div class="note-item"><strong>行李攻略：</strong> 最後一天早上將行李寄放在札幌站「北口」或「西口」。</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="jpModal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 style="color: var(--primary);">素食溝通卡</h3>
+            <div class="jp-text">
+                すみません、私はベジタリアンです。<br>
+                <span style="font-size:0.9rem; font-weight:normal; color:#666;">(不好意思，我是素食主義者)</span><br><br>
+                肉、魚、魚介類（出汁を含む）を食べられません。<br>
+                <span style="font-size:0.9rem; font-weight:normal; color:#666;">(我不吃肉、魚、海鮮，包含柴魚高湯)</span><br><br>
+                卵と牛乳は食べられます。<br>
+                <span style="font-size:0.9rem; font-weight:normal; color:#666;">(我可以吃蛋和牛奶)</span><br><br>
+                私でも食べられる料理はありますか？<br>
+                <span style="font-size:0.9rem; font-weight:normal; color:#666;">(請問有我可以吃的料理嗎？)</span>
+            </div>
+            <button class="close-btn" onclick="closeModalDirect()">關閉 / Close</button>
+        </div>
+    </div>
+
+    <script>
+        const itineraryData = [
+            {
+                date: "2/5", day: "週四", loc: "出發", title: "Day 1: 飛往北國雪世界",
+                routeStops: ["台北 TPE", "新千歲 CTS", "星野渡假村"], routeIcons: ["✈️", "🛬", "🏰"],
+                details: [
+                    {time: "08:35", desc: "華航 CI130 起飛 (桃園 T2)", mapQuery: "桃園機場第二航廈"},
+                    {time: "13:15", desc: "抵達新千歲機場 (第一航廈)", mapQuery: "New Chitose Airport"},
+                    {time: "14:30", desc: "搭乘飯店接駁車前往 Tomamu (約2小時)"},
+                    {time: "17:00", desc: "抵達星野，借滑雪裝備 / 預約課程", mapQuery: "Hoshino Resorts Tomamu the Tower"},
+                    {time: "18:30", desc: "度假村晚餐 (森林餐廳/哈密瓜冰淇淋)", mapQuery: "Forest Restaurant Nininupuri"}
+                ]
+            },
+            {
+                date: "2/6", day: "週五", loc: "星野", title: "Day 2: Tomamu 滑雪日",
+                routeStops: ["Tower", "滑雪場", "微笑海灘"], routeIcons: ["🏨", "⛷️", "🌊"],
+                details: [
+                    {time: "全日", desc: "Tomamu 滑雪 / 參加團體課程", mapQuery: "Tomamu Ski Resort"},
+                    {time: "下午", desc: "微笑海灘 (Mina-Mina Beach) 玩水", mapQuery: "Mina-Mina Beach"},
+                    {time: "傍晚", desc: "木林之湯 (露天風呂) 泡湯賞雪"},
+                    {time: "晚上", desc: "愛絲冰城 (Ice Village) 冰屋體驗", mapQuery: "Ice Village Tomamu"}
+                ]
+            },
+            {
+                date: "2/7", day: "週六", loc: "星野", title: "Day 3: 霧冰平台與粉雪",
+                routeStops: ["纜車", "霧冰平台", "螢火蟲街"], routeIcons: ["🚠", "❄️", "🍛"],
+                details: [
+                    {time: "上午", desc: "搭纜車前往霧冰平台 (Terrace of Frost Tree)", mapQuery: "Terrace of Frost Tree"},
+                    {time: "全日", desc: "享受北海道頂級粉雪滑雪樂趣"},
+                    {time: "午餐", desc: "在山腰餐廳或螢火蟲之街用餐", mapQuery: "Hotalu Street"},
+                    {time: "晚上", desc: "水之教堂參觀 (需確認開放時間)", mapQuery: "Chapel on the Water Tomamu"}
+                ]
+            },
+            {
+                date: "2/8", day: "週日", loc: "星野", title: "Day 4: 雪上活動日",
+                routeStops: ["滑雪道", "雪上摩托", "飯店"], routeIcons: ["⛷️", "🏍️", "🛏️"],
+                details: [
+                    {time: "全日", desc: "最後衝刺滑雪或自由活動"},
+                    {time: "活動", desc: "可體驗雪上摩托車或雪上香蕉船"},
+                    {time: "晚上", desc: "整理行李，準備明日移動至札幌"}
+                ]
+            },
+            {
+                date: "2/9", day: "週一", loc: "移動", title: "Day 5: 札幌雪祭之夜",
+                routeStops: ["Tomamu", "機場", "札幌", "雪祭"], routeIcons: ["🚌", "🚆", "🏨", "☃️"],
+                details: [
+                    {time: "10:00", desc: "退房 (寄放行李，午餐後離開)"},
+                    {time: "15:00", desc: "接駁車 -> 新千歲機場 -> JR 往札幌", mapQuery: "Sapporo Station"},
+                    {time: "17:30", desc: "Check-in Cross Hotel Sapporo", mapQuery: "Cross Hotel Sapporo"},
+                    {time: "18:30", desc: "晚餐：一粒庵 (素食味噌拉麵) 或 Ramen Arata", mapQuery: "Ramen Sapporo Ichiryu"},
+                    {time: "20:00", desc: "✨ 札幌雪祭 (大通會場) 最後一晚！", mapQuery: "Odori Park Sapporo"}
+                ]
+            },
+            {
+                date: "2/10", day: "週二", loc: "旭川", title: "Day 6: 企鵝散步與冬祭",
+                routeStops: ["札幌", "旭山動物園", "冬祭", "札幌"], routeIcons: ["🚆", "🐧", "🏯", "🍜"],
+                details: [
+                    {time: "08:00", desc: "搭乘 Lilac/Kamui 特急往旭川 (使用套票)"},
+                    {time: "11:00", desc: "必看：企鵝散步 (需提早卡位)", mapQuery: "Asahiyama Zoo"},
+                    {time: "午餐", desc: "自備飯糰/麵包 (園內素食選擇少)"},
+                    {time: "15:00", desc: "接駁車往旭川冬祭 (常盤公園) 看大雪像", mapQuery: "Asahikawa Winter Festival Asahibashi Riverside Venue"},
+                    {time: "18:00", desc: "晚餐：拉麵一藏 (旭川市區)", mapQuery: "Asahikawa Ramen Ichikura"},
+                    {time: "20:00", desc: "搭 JR 返回札幌", mapQuery: "Asahikawa Station"}
+                ]
+            },
+            {
+                date: "2/11", day: "週三", loc: "北大/洗衣", title: "Day 7: 北大散策與洗衣",
+                routeStops: ["北海道大學", "洗衣店", "白色戀人", "薄野"], routeIcons: ["🌲", "🧺", "🏰", "🧊"],
+                details: [
+                    {time: "09:30", desc: "搭地鐵至北12條站，前往北海道大學 (銀杏並木)", mapQuery: "Hokkaido University Gingko Avenue"},
+                    {time: "10:00", desc: "【洗衣空檔】Coin Laundry 13-jo (北13條西3丁目)。丟入衣服洗脫烘。", isLaundry: true, mapQuery: "Coin Laundry 13-jo"},
+                    {time: "10:05", desc: "【早餐推薦】Royal Host (走路1分) 或 Seicomart 北大店 (走路3分)", mapQuery: "Royal Host Kita 14-Jo"},
+                    {time: "11:30", desc: "午餐：Picante 湯咖哩 (北大附近名店)", mapQuery: "Picante Soup Curry Sapporo"},
+                    {time: "13:00", desc: "取回乾淨衣服，回飯店放好 -> 搭地鐵去白色戀人公園"},
+                    {time: "15:00", desc: "白色戀人公園：工廠參觀 & 中庭點燈", mapQuery: "Shiroi Koibito Park"},
+                    {time: "18:00", desc: "薄野冰祭 (Susukino Ice World)", mapQuery: "Susukino Station"},
+                    {time: "晚餐", desc: "Meer Lounge 或 Organic Plus (薄野/狸小路)", mapQuery: "Meer Lounge Tanukikoji"}
+                ]
+            },
+            {
+                date: "2/12", day: "週四", loc: "札幌/小樽", title: "Day 8: 購物與小樽",
+                routeStops: ["東急GU", "小樽", "水族館", "運河"], routeIcons: ["🧥", "🚆", "🦭", "🕯️"],
+                details: [
+                    {time: "08:30", desc: "【早餐】地下街推薦: Cafe Yoshimi 或 Ishiya Cafe (都在地下連通道)", mapQuery: "CAFE YOSHIMI Sapporo"},
+                    {time: "10:00", desc: "【購物】札幌東急百貨 GU (7F) 購買羽絨衣。(10點開門)", mapQuery: "GU Sapporo Tokyu Department Store"},
+                    {time: "11:30", desc: "搭乘 JR 快速 Airport 前往小樽 (車程約35分)", mapQuery: "Sapporo Station"},
+                    {time: "12:30", desc: "抵達小樽，車站旁吃「若雞時代」炸雞或三角市場午餐", mapQuery: "Naruto Main Shop Otaru"},
+                    {time: "13:30", desc: "搭巴士前往小樽水族館 (海獸公園、企鵝散步)", mapQuery: "Otaru Aquarium"},
+                    {time: "16:00", desc: "回到運河區，堺町通吃甜點 (LeTAO/北菓樓)", mapQuery: "Sakaimachi Hondori Street"},
+                    {time: "17:00", desc: "✨ 小樽雪燈之路 (運河/舊手宮線) 點燈夜景", mapQuery: "Otaru Canal"},
+                    {time: "晚餐", desc: "小樽好 (Hao) 中華料理 (素炒飯) 或 運河倉庫群", mapQuery: "Otaru Chinese Restaurant Hao"}
+                ]
+            },
+            {
+                date: "2/13", day: "週五", loc: "返台", title: "Day 9: 早鳥機場",
+                routeStops: ["札幌站", "JR", "機場", "台北"], routeIcons: ["🛅", "🚆", "🛍️", "✈️"],
+                details: [
+                    {time: "08:30", desc: "退房 -> 行李直接帶去搭車"},
+                    {time: "08:48", desc: "搭乘 JR 快速 Airport 38號 (08:48發 - 09:27到)", mapQuery: "Sapporo Station"},
+                    {time: "09:40", desc: "【行李】抵達機場國內線 2F，直接寄放行李或推推車逛街"},
+                    {time: "10:00", desc: "【早午餐】Ajisai 拉麵(10點開) 或 Kinotoya 甜點", mapQuery: "New Chitose Airport Domestic Terminal"},
+                    {time: "11:00", desc: "【逛街】哆啦A夢空中樂園 & 伴手禮最後衝刺 (六花亭/LeTAO)", mapQuery: "Doraemon Wakuwaku Sky Park"},
+                    {time: "12:40", desc: "前往國際線 3F 華航櫃檯報到 (CI131)", mapQuery: "New Chitose Airport International Terminal"},
+                    {time: "14:40", desc: "起飛 (CI131) 返回溫暖的家"}
+                ]
+            }
+        ];
+
+        const snowCanvas = document.getElementById('snowCanvas');
+        const ctxSnow = snowCanvas.getContext('2d');
+        let width, height;
+        const snowflakes = [];
+
+        function resizeSnow() {
+            width = snowCanvas.width = window.innerWidth;
+            height = snowCanvas.height = window.innerHeight;
+        }
+
+        function createSnowflakes() {
+            const count = 80;
+            for(let i=0; i<count; i++) {
+                snowflakes.push({ x: Math.random() * width, y: Math.random() * height, r: Math.random() * 3 + 1, d: Math.random() * count, speed: Math.random() * 1 + 0.5 });
+            }
+        }
+
+        function drawSnow() {
+            ctxSnow.clearRect(0, 0, width, height);
+            ctxSnow.fillStyle = "rgba(255, 255, 255, 0.7)";
+            ctxSnow.beginPath();
+            for(let i=0; i<snowflakes.length; i++) {
+                let p = snowflakes[i];
+                ctxSnow.moveTo(p.x, p.y);
+                ctxSnow.arc(p.x, p.y, p.r, 0, Math.PI*2, true);
+            }
+            ctxSnow.fill();
+            updateSnow();
+            requestAnimationFrame(drawSnow);
+        }
+
+        function updateSnow() {
+            for(let i=0; i<snowflakes.length; i++) {
+                let p = snowflakes[i];
+                p.y += p.speed;
+                p.x += Math.sin(p.d) * 0.5;
+                if(p.y > height) { snowflakes[i] = {x: Math.random()*width, y: -10, r: p.r, d: p.d, speed: p.speed}; }
+            }
+        }
+
+        const routeCanvas = document.getElementById('routeCanvas');
+        const ctxRoute = routeCanvas.getContext('2d');
+        
+        function drawRouteMap(stops, icons) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = routeCanvas.parentElement.getBoundingClientRect();
+            routeCanvas.width = rect.width * dpr;
+            routeCanvas.height = rect.height * dpr;
+            ctxRoute.scale(dpr, dpr);
+            const w = rect.width; const h = rect.height;
+            ctxRoute.clearRect(0, 0, w, h);
+            const count = stops.length; const padding = 50; const step = (w - padding * 2) / (count - 1); const y = h / 2 + 10;
+
+            ctxRoute.beginPath(); ctxRoute.strokeStyle = "#AAB2BD"; ctxRoute.lineWidth = 3; ctxRoute.lineCap = "round"; ctxRoute.setLineDash([10, 10]);
+            ctxRoute.moveTo(padding, y); ctxRoute.lineTo(w - padding, y); ctxRoute.stroke(); ctxRoute.setLineDash([]);
+
+            for (let i = 0; i < count; i++) {
+                const x = padding + i * step;
+                ctxRoute.beginPath(); ctxRoute.fillStyle = "#fff"; ctxRoute.strokeStyle = "#5D9CEC"; ctxRoute.lineWidth = 4; ctxRoute.arc(x, y, 12, 0, Math.PI * 2); ctxRoute.fill(); ctxRoute.stroke();
+                ctxRoute.fillStyle = "#434A54"; ctxRoute.font = "bold 14px 'Noto Sans TC', sans-serif"; ctxRoute.textAlign = "center"; ctxRoute.fillText(stops[i], x, y + 40);
+                ctxRoute.font = "30px Arial"; ctxRoute.fillText(icons[i], x, y - 30);
+            }
+        }
+
+        const navContainer = document.getElementById('timelineNav');
+        const dayTitle = document.getElementById('dayTitle');
+        const daySubTitle = document.getElementById('daySubTitle');
+        const itineraryList = document.getElementById('itineraryDetails');
+        
+        function getMapLink(query) { return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`; }
+        
+        function renderDay(index) {
+            document.querySelectorAll('.day-btn').forEach((btn, i) => {
+                if(i === index) { btn.classList.add('active'); btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); }
+                else { btn.classList.remove('active'); }
+            });
+
+            const card = document.querySelector('.main-card');
+            card.style.opacity = 0; card.style.transform = "translateY(10px)";
+            
+            setTimeout(() => {
+                const data = itineraryData[index];
+                dayTitle.innerText = data.title;
+                daySubTitle.innerText = `${data.date} (${data.day}) • ${data.loc}`;
+                drawRouteMap(data.routeStops, data.routeIcons);
+
+                itineraryList.innerHTML = data.details.map(item => {
+                    let mapBtn = '';
+                    let itemClass = 'itinerary-item';
+                    let btnClass = 'map-btn';
+                    
+                    if (item.isBackup) { itemClass += ' backup'; btnClass += ' alert'; }
+                    if (item.isLaundry) { itemClass += ' laundry'; btnClass += ' laundry'; }
+                    
+                    if (item.mapQuery) {
+                        mapBtn = `<a href="${getMapLink(item.mapQuery)}" target="_blank" class="${btnClass}">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                            📍 導航
+                        </a>`;
+                    }
+                    
+                    return `
+                    <li class="${itemClass}">
+                        <div class="time-bubble">${item.time}</div>
+                        <div class="item-content">
+                            <div class="item-desc">${item.desc}</div>
+                            ${mapBtn}
+                        </div>
+                    </li>
+                `}).join('');
+
+                card.style.opacity = 1; card.style.transform = "translateY(0)";
+            }, 200);
+        }
+
+        function init() {
+            window.addEventListener('resize', () => {
+                resizeSnow();
+                const activeIdx = Array.from(document.querySelectorAll('.day-btn')).findIndex(b => b.classList.contains('active'));
+                if(activeIdx >= 0) { const data = itineraryData[activeIdx]; drawRouteMap(data.routeStops, data.routeIcons); }
+            });
+            resizeSnow(); createSnowflakes(); drawSnow();
+            itineraryData.forEach((data, index) => {
+                const btn = document.createElement('div'); btn.className = 'day-btn'; btn.innerHTML = `<div class="date">${data.date}</div><div class="loc">${data.loc}</div>`; btn.onclick = () => renderDay(index); navContainer.appendChild(btn);
+            });
+            renderDay(0);
+        }
+
+        function openModal() { document.getElementById('jpModal').style.display = 'flex'; }
+        function closeModal(e) { if(e.target.id === 'jpModal') document.getElementById('jpModal').style.display = 'none'; }
+        function closeModalDirect() { document.getElementById('jpModal').style.display = 'none'; }
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
